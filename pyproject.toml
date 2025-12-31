@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "songsara"
+dynamic = ["version"]
+requires-python = ">=3.9"
+dependencies = []
+
+[tool.setuptools.dynamic]
+version = {attr = "songsara.__version__"}
+
+[project.scripts]
+songsara = "songsara.cli:main"
