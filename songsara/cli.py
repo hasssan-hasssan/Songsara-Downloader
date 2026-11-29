@@ -5,6 +5,7 @@ import sys
 from colorama import Fore, init
 
 from songsara import __version__
+from songsara.auth import login_to_songsara
 from songsara.browser import fetch_rendered_page
 from songsara.downloader import download_file
 from songsara.scraper import extract_audio_source, extract_tracks
@@ -15,7 +16,7 @@ init(autoreset=True)
 
 def _safe_filename(title: str, artist: str) -> str:
     stem = " - ".join(part.strip() for part in (artist, title) if part.strip())
-    stem = re.sub(r'[<>:"/\\\\|?*\x00-\x1f]', "_", stem)
+    stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", stem)
     stem = re.sub(r"\s+", " ", stem).strip(" .")
     return f"{stem or 'songsara-track'}.mp3"
 
@@ -26,6 +27,18 @@ def main() -> None:
 
     if args.version:
         print(f"songsara {__version__}")
+        return
+
+    if args.login:
+        if args.url and not is_valid_url(args.url):
+            parser.error("Please enter a valid Songsara URL.")
+        try:
+            success = login_to_songsara(args.url)
+        except Exception as exc:
+            print(f"{Fore.RED}[{current_time()}] Login error: {exc}", file=sys.stderr)
+            sys.exit(1)
+        if not success:
+            sys.exit(2)
         return
 
     if not args.url:
@@ -65,11 +78,9 @@ def main() -> None:
             os.makedirs(dest, exist_ok=True)
             print(f"{Fore.YELLOW}[{current_time()}] Created destination: {dest}")
 
-        if tracks:
-            filename = _safe_filename(tracks[0].title, tracks[0].artist)
-        else:
-            filename = None
-
+        filename = (
+            _safe_filename(tracks[0].title, tracks[0].artist) if tracks else None
+        )
         download_file(audio_url, dest, filename=filename, referer=url)
         print(f"{Fore.GREEN}[{current_time()}] Task completed.")
 
