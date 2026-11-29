@@ -61,6 +61,11 @@ def main() -> None:
         if album_player is not None:
             album_tracks = extract_album_tracks(page)
             album_name = album_tracks[0].album or "Untitled album"
+            album_folder = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", album_name)
+            album_folder = re.sub(r"\s+", " ", album_folder).strip(" .")
+            album_dest = os.path.join(dest, album_folder or "songsara-album")
+            os.makedirs(album_dest, exist_ok=True)
+
             print(f"{Fore.GREEN}[{current_time()}] Album: {album_name}")
             print(f"{Fore.CYAN}[{current_time()}] Found {len(album_tracks)} tracks:")
             for index, track in enumerate(album_tracks, start=1):
@@ -73,10 +78,55 @@ def main() -> None:
                     f"{Fore.CYAN}[{index}] {track.artist or 'Unknown artist'} - "
                     f"{track.title or 'Untitled'} ({duration_text})"
                 )
+
             print(
-                f"{Fore.GREEN}[{current_time()}] Album tracklist extracted. "
-                "Album downloading will be added in the next step."
+                f"{Fore.YELLOW}[{current_time()}] Starting sequential album download "
+                f"to: {album_dest}"
             )
+            succeeded = 0
+            failed = 0
+
+            for index, track in enumerate(album_tracks, start=1):
+                if not track.audio_url:
+                    failed += 1
+                    print(
+                        f"{Fore.RED}[{current_time()}] Skipping track {index}: "
+                        "no audio URL was provided."
+                    )
+                    continue
+
+                track_number = (
+                    track.track_index + 1
+                    if track.track_index is not None
+                    else index
+                )
+                track_filename = _safe_filename(
+                    track.title or f"track-{track_number:02d}",
+                    track.artist,
+                )
+                track_filename = f"{track_number:02d} - {track_filename}"
+
+                downloaded = download_file(
+                    track.audio_url,
+                    album_dest,
+                    filename=track_filename,
+                    referer=url,
+                    cookie_header=cookie_header,
+                    user_agent=user_agent,
+                )
+                if downloaded:
+                    succeeded += 1
+                else:
+                    failed += 1
+
+            print(
+                f"{Fore.GREEN}[{current_time()}] Album download finished: "
+                f"{succeeded} succeeded, {failed} failed."
+            )
+            print(f"{Fore.GREEN}[{current_time()}] Saved to: {album_dest}")
+            if failed:
+                sys.exit(1)
+            print(f"{Fore.GREEN}[{current_time()}] Task completed.")
             return
 
         tracks = extract_tracks(page, url)
