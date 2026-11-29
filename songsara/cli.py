@@ -16,7 +16,7 @@ init(autoreset=True)
 def _safe_filename(title: str, artist: str) -> str:
     stem = " - ".join(part.strip() for part in (artist, title) if part.strip())
     stem = re.sub(r'[<>:"/\\\\|?*\x00-\x1f]', "_", stem)
-    stem = re.sub(r"\\s+", " ", stem).strip(" .")
+    stem = re.sub(r"\s+", " ", stem).strip(" .")
     return f"{stem or 'songsara-track'}.mp3"
 
 
