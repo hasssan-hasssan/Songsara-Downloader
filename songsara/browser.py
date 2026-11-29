@@ -40,7 +40,7 @@ def login_to_songsara(redirect_url: str | None = None) -> bool:
         try:
             page = context.pages[0] if context.pages else context.new_page()
             page.goto(login_url, wait_until="domcontentloaded", timeout=30_000)
-            print("\\nComplete the login in the Chromium window.")
+            print("\nComplete the login in the Chromium window.")
             print("Use either email + password or email + verification code.")
             input("After Songsara redirects you out of the login page, press Enter here... ")
 
