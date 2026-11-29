@@ -8,7 +8,7 @@ from songsara import __version__
 from songsara.auth import login_to_songsara
 from songsara.browser import fetch_rendered_page
 from songsara.downloader import download_file
-from songsara.scraper import extract_audio_source, extract_tracks
+from songsara.scraper import extract_album_tracks, extract_audio_source, extract_tracks
 from songsara.utils import build_parser, current_time, is_valid_url
 
 init(autoreset=True)
@@ -55,6 +55,30 @@ def main() -> None:
     try:
         print(f"{Fore.YELLOW}[{current_time()}] Opening page in Chromium: {url}")
         page, player_audio_url, cookie_header, user_agent = fetch_rendered_page(url)
+        album_player = page.select_one(
+            'div.audioplayer-wrap[data-source-type="album"]'
+        )
+        if album_player is not None:
+            album_tracks = extract_album_tracks(page)
+            album_name = album_tracks[0].album or "Untitled album"
+            print(f"{Fore.GREEN}[{current_time()}] Album: {album_name}")
+            print(f"{Fore.CYAN}[{current_time()}] Found {len(album_tracks)} tracks:")
+            for index, track in enumerate(album_tracks, start=1):
+                duration_text = (
+                    f"{track.duration // 60}:{track.duration % 60:02d}"
+                    if track.duration is not None
+                    else "duration unknown"
+                )
+                print(
+                    f"{Fore.CYAN}[{index}] {track.artist or 'Unknown artist'} - "
+                    f"{track.title or 'Untitled'} ({duration_text})"
+                )
+            print(
+                f"{Fore.GREEN}[{current_time()}] Album tracklist extracted. "
+                "Album downloading will be added in the next step."
+            )
+            return
+
         tracks = extract_tracks(page, url)
 
         if not tracks:
