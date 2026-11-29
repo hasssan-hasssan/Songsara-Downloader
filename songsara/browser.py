@@ -62,11 +62,12 @@ def fetch_rendered_page(
     url: str,
     timeout_ms: int = 20_000,
     audio_wait_ms: int = 120_000,
+    wait_for_audio: bool = True,
 ) -> tuple[BeautifulSoup, str | None, str | None, str]:
-    """Render a track page, wait for user playback if needed, and capture request context.
+    """Render a track or album page and capture its browser request context.
 
-    Returns the parsed page, the exact audio URL exposed by the player, a Cookie
-    header scoped to that audio URL, and the browser's User-Agent.
+    Returns the parsed page, the exact player audio URL (or None when
+    wait_for_audio is False), a Cookie header, and the browser's User-Agent.
     """
     _validate_songsara_url(url)
     PROFILE_DIR.mkdir(parents=True, exist_ok=True)
@@ -95,7 +96,7 @@ def fetch_rendered_page(
                 }"""
             )
 
-            if not audio_url:
+            if wait_for_audio and not audio_url:
                 print(
                     "\\nNo audio URL is available yet. Click Play in the Chromium "
                     "window; waiting up to two minutes..."
@@ -125,10 +126,10 @@ def fetch_rendered_page(
                     }"""
                 )
 
-            if not audio_url:
+            if wait_for_audio and not audio_url:
                 raise RuntimeError("The player did not expose an audio URL.")
 
-            cookies = context.cookies([audio_url])
+            cookies = context.cookies([audio_url] if audio_url else [url])
             cookie_header = "; ".join(
                 f"{cookie['name']}={cookie['value']}" for cookie in cookies
             ) or None
