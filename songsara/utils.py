@@ -34,6 +34,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     parser.add_argument(
         "--version",
+        action="store_true",
         help="Display current installed version",
     )
 
