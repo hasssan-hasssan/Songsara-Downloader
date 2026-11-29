@@ -62,7 +62,7 @@ def fetch_rendered_page(
     url: str,
     timeout_ms: int = 20_000,
     audio_wait_ms: int = 120_000,
-    wait_for_audio: bool = True,
+    wait_for_audio: bool | None = None,
 ) -> tuple[BeautifulSoup, str | None, str | None, str]:
     """Render a track or album page and capture its browser request context.
 
@@ -86,6 +86,12 @@ def fetch_rendered_page(
                     "Songsara returned HTTP 403. Run 'songsara --login' first. "
                     "If you are already signed in, the site may be denying this request."
                 )
+
+            if wait_for_audio is None:
+                is_album_page = page.locator(
+                    'div.audioplayer-wrap[data-source-type="album"]'
+                ).count() > 0
+                wait_for_audio = not is_album_page
 
             audio_url = page.evaluate(
                 """() => {
