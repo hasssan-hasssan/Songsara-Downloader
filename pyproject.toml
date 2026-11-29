@@ -5,8 +5,15 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "songsara"
 dynamic = ["version"]
-requires-python = ">=3.9"
-dependencies = []
+requires-python = ">=3.10"
+dependencies = [
+    "beautifulsoup4>=4.12",
+    "colorama>=0.4.6",
+    "playwright>=1.40",
+    "requests>=2.31",
+    "tqdm>=4.66",
+    "urllib3>=2.0",
+]
 
 [tool.setuptools.dynamic]
 version = {attr = "songsara.__version__"}

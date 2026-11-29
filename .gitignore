@@ -3,31 +3,29 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-
 # Virtual environments
 venv/
 env/
 .env/
 
+# Songsara browser session (contains authenticated account data)
+.songsara/
+browser-profile/
 
 # OS-specific
 .DS_Store
 Thumbs.db
 
-
 # IDE/editor
 .vscode/
 .idea/
-
 
 # Logs and temp files
 *.log
 *.tmp
 
-
 # Pytest cache
 .pytest_cache/
-
 
 # Distribution / build folders
 dist/

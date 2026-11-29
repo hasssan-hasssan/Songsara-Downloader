@@ -21,22 +21,18 @@ def build_parser() -> argparse.ArgumentParser:
         description="Songsara Downloader - Simple and Fast",
         formatter_class=argparse.RawTextHelpFormatter,
     )
-
+    parser.add_argument("--url", help="The URL of the Songsara track or playlist page.")
+    parser.add_argument("--dest", help="The destination path: path/to/store/files")
     parser.add_argument(
-        "--url",
-        help="The URL of the page that contains the playlist.",
+        "--login",
+        action="store_true",
+        help="Open Chromium to sign in to Songsara and save the session locally.",
     )
-
-    parser.add_argument(
-        "--dest",
-        help="The destination path: path/to/store/files",
-    )
-
     parser.add_argument(
         "--version",
+        action="store_true",
         help="Display current installed version",
     )
-
     return parser
 
 
@@ -54,8 +50,7 @@ def check_connection(url: str) -> bool:
 def fetch_webpage(url: str) -> BeautifulSoup:
     print(f"{Fore.YELLOW}[{current_time()}] Fetch webpage: {url}")
     html = req.get(url).content
-    soup = BeautifulSoup(html, "html.parser")
-    return soup
+    return BeautifulSoup(html, "html.parser")
 
 
 def create_filename(url: str, dest: str) -> str:
