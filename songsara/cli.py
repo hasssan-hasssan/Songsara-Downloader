@@ -17,7 +17,7 @@ init(autoreset=True)
 def _safe_filename(title: str, artist: str) -> str:
     stem = " - ".join(part.strip() for part in (artist, title) if part.strip())
     stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", stem)
-    stem = re.sub(r"\s+", " ", stem).strip(" .")
+    stem = re.sub(r"\\s+", " ", stem).strip(" .")
     return f"{stem or 'songsara-track'}.mp3"
 
 
@@ -54,7 +54,7 @@ def main() -> None:
 
     try:
         print(f"{Fore.YELLOW}[{current_time()}] Opening page in Chromium: {url}")
-        page, player_audio_url = fetch_rendered_page(url)
+        page, player_audio_url, cookie_header, user_agent = fetch_rendered_page(url)
         tracks = extract_tracks(page, url)
 
         if not tracks:
@@ -69,8 +69,7 @@ def main() -> None:
         audio_url = player_audio_url or extract_audio_source(page, url)
         if not audio_url:
             print(
-                f"{Fore.RED}[{current_time()}] The player did not expose an audio URL. "
-                "The page may require a normal user playback action."
+                f"{Fore.RED}[{current_time()}] The player did not expose an audio URL."
             )
             sys.exit(2)
 
@@ -81,7 +80,17 @@ def main() -> None:
         filename = (
             _safe_filename(tracks[0].title, tracks[0].artist) if tracks else None
         )
-        download_file(audio_url, dest, filename=filename, referer=url)
+        downloaded = download_file(
+            audio_url,
+            dest,
+            filename=filename,
+            referer=url,
+            cookie_header=cookie_header,
+            user_agent=user_agent,
+        )
+        if not downloaded:
+            sys.exit(1)
+
         print(f"{Fore.GREEN}[{current_time()}] Task completed.")
 
     except Exception as exc:
