@@ -33,17 +33,21 @@ def download_file(
     dest: str,
     filename: str | None = None,
     referer: str | None = None,
-) -> None:
-    """Stream an exposed audio URL to disk.
+    cookie_header: str | None = None,
+    user_agent: str | None = None,
+) -> bool:
+    """Stream an exposed audio URL to disk using its browser request context.
 
-    Signed URLs are used as returned by the page and are never modified.
+    Signed URLs are used exactly as returned by the page and are never modified.
     """
     color = random_color()
     http = urllib3.PoolManager()
     track_path = os.path.join(dest, filename) if filename else create_filename(dl_link, dest)
-    headers = {"User-Agent": "Mozilla/5.0"}
+    headers = {"User-Agent": user_agent or "Mozilla/5.0"}
     if referer:
         headers["Referer"] = referer
+    if cookie_header:
+        headers["Cookie"] = cookie_header
 
     try:
         print(f"{color}[{current_time()}] Downloading: {urlparse(dl_link).hostname}")
@@ -59,7 +63,7 @@ def download_file(
                 print(
                     f"{Fore.RED}[{current_time()}] Download failed: HTTP {response.status}"
                 )
-                return
+                return False
 
             total_size = int(response.headers.get("Content-Length", 0))
             with tqdm(
@@ -80,5 +84,7 @@ def download_file(
             f"{Fore.GREEN}[{current_time()}] Success: saved "
             f"{os.path.basename(track_path)} to {track_path}"
         )
+        return True
     except Exception as exc:
         print(f"{Fore.RED}[{current_time()}] Error downloading audio: {exc}")
+        return False
