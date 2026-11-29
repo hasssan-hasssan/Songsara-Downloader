@@ -84,6 +84,7 @@ def main() -> None:
                 f"to: {album_dest}"
             )
             succeeded = 0
+            skipped = 0
             failed = 0
 
             for index, track in enumerate(album_tracks, start=1):
@@ -105,6 +106,15 @@ def main() -> None:
                     track.artist,
                 )
                 track_filename = f"{track_number:02d} - {track_filename}"
+                track_path = os.path.join(album_dest, track_filename)
+
+                if os.path.isfile(track_path) and os.path.getsize(track_path) > 0:
+                    skipped += 1
+                    print(
+                        f"{Fore.YELLOW}[{current_time()}] Already downloaded, "
+                        f"skipping: {track_filename}"
+                    )
+                    continue
 
                 downloaded = download_file(
                     track.audio_url,
@@ -121,7 +131,7 @@ def main() -> None:
 
             print(
                 f"{Fore.GREEN}[{current_time()}] Album download finished: "
-                f"{succeeded} succeeded, {failed} failed."
+                f"{succeeded} downloaded, {skipped} skipped, {failed} failed."
             )
             print(f"{Fore.GREEN}[{current_time()}] Saved to: {album_dest}")
             if failed:
