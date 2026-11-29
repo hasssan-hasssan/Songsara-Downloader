@@ -36,13 +36,17 @@ def download_file(
     cookie_header: str | None = None,
     user_agent: str | None = None,
 ) -> bool:
-    """Stream an exposed audio URL to disk using its browser request context.
+    """Download to a temporary file and publish it only after completion.
 
     Signed URLs are used exactly as returned by the page and are never modified.
+    A failed or interrupted transfer cannot leave a partial file with the final
+    filename; it is safe to retry the download later.
     """
     color = random_color()
     http = urllib3.PoolManager()
+    os.makedirs(dest, exist_ok=True)
     track_path = os.path.join(dest, filename) if filename else create_filename(dl_link, dest)
+    temporary_path = track_path + ".part"
     headers = {"User-Agent": user_agent or "Mozilla/5.0"}
     if referer:
         headers["Referer"] = referer
@@ -50,6 +54,9 @@ def download_file(
         headers["Cookie"] = cookie_header
 
     try:
+        if os.path.exists(temporary_path):
+            os.remove(temporary_path)
+
         print(f"{color}[{current_time()}] Downloading: {urlparse(dl_link).hostname}")
         with http.request(
             "GET",
@@ -66,6 +73,7 @@ def download_file(
                 return False
 
             total_size = int(response.headers.get("Content-Length", 0))
+            downloaded_size = 0
             with tqdm(
                 total=total_size or None,
                 unit="B",
@@ -74,17 +82,30 @@ def download_file(
                 desc=f"{color}{progress_bar_description(track_path)}",
                 bar_format="{desc} {bar} | {n_fmt}/{total_fmt} [{rate_fmt}]",
             ) as pbar:
-                with open(track_path, "wb") as output:
+                with open(temporary_path, "wb") as output:
                     for chunk in response.stream(64 * 1024):
                         if chunk:
                             output.write(chunk)
+                            downloaded_size += len(chunk)
                             pbar.update(len(chunk))
 
+            if total_size and downloaded_size != total_size:
+                raise IOError(
+                    f"Incomplete download: expected {total_size} bytes, "
+                    f"received {downloaded_size} bytes."
+                )
+
+        os.replace(temporary_path, track_path)
         print(
             f"{Fore.GREEN}[{current_time()}] Success: saved "
             f"{os.path.basename(track_path)} to {track_path}"
         )
         return True
     except Exception as exc:
+        try:
+            if os.path.exists(temporary_path):
+                os.remove(temporary_path)
+        except OSError:
+            pass
         print(f"{Fore.RED}[{current_time()}] Error downloading audio: {exc}")
         return False
